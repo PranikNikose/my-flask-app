@@ -1,0 +1,46 @@
+version: "3.8"
+
+services:
+  mysql-db:
+    image: mysql:8
+    container_name: mysql-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: flaskdb
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - flasknet
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-prootpass"]
+      interval: 10s
+      retries: 5
+      start_period: 30s
+
+  flask-app:
+    build: .
+    container_name: flask-app
+    restart: always
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql-db
+      DB_USER: root
+      DB_PASS: rootpass
+      DB_NAME: flaskdb
+    ports:
+      - "5000:5000"
+    networks:
+      - flasknet
+
+networks:
+  flasknet:
+
+volumes:
+  mysql_data:
+
